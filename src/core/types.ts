@@ -16,6 +16,8 @@ export interface TabInfo {
   langManual: boolean
   viewMode: ViewMode
   readOnly: boolean
+  /** 磁盘文件的最后修改时间（毫秒），用于外部修改检测 */
+  mtime?: number | null
 }
 
 export interface FileReadResult {

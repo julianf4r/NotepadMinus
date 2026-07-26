@@ -72,7 +72,7 @@ function onMiddleClick(e: MouseEvent, id: string) {
           <X :size="13" />
         </button>
       </div>
-      <button class="icon-btn" title="新建笔记 (Ctrl+T)" @click="newScratch()">
+      <button class="icon-btn new-tab" title="新建笔记 (Ctrl+T)" @click="newScratch()">
         <Plus :size="16" />
       </button>
     </div>
@@ -196,6 +196,14 @@ function onMiddleClick(e: MouseEvent, id: string) {
 .icon-btn:hover {
   background: var(--bg-hover);
   color: var(--fg);
+}
+/* 加号和标签同高、贴底，图标与标签文字/叉号水平对齐 */
+.new-tab {
+  height: 34px;
+  width: 32px;
+  align-self: flex-end;
+  margin: 0 0 0 2px;
+  border-radius: 8px 8px 0 0;
 }
 .drag-space {
   flex: 1;

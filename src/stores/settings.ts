@@ -10,6 +10,10 @@ export interface Settings {
   wordWrap: boolean
   defaultEncoding: string
   defaultLineEnding: LineEnding
+  /** 重启时是否恢复上次未关闭的本地文件标签（临时笔记始终恢复） */
+  restoreFileTabs: boolean
+  /** 是否记住用户调整过的窗口大小与位置 */
+  rememberWindowState: boolean
 }
 
 const DEFAULTS: Settings = {
@@ -20,6 +24,8 @@ const DEFAULTS: Settings = {
   wordWrap: true,
   defaultEncoding: 'utf-8',
   defaultLineEnding: 'CRLF',
+  restoreFileTabs: true,
+  rememberWindowState: true,
 }
 
 export const settings = reactive<Settings>({ ...DEFAULTS })

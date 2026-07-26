@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
-import { getCurrentWindow } from '@tauri-apps/api/window'
+import { listen } from '@tauri-apps/api/event'
+import { PhysicalPosition, PhysicalSize } from '@tauri-apps/api/dpi'
+import { getCurrentWindow, type Window } from '@tauri-apps/api/window'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import TitleBar from './components/TitleBar.vue'
 import EditorPane from './components/EditorPane.vue'
@@ -21,13 +23,21 @@ import {
   openPaths,
   persistNow,
   getEditor,
+  checkExternalChanges,
 } from './stores/tabs'
 
 const showSettings = ref(false)
 let unlistenDrop: (() => void) | undefined
 let unlistenClose: (() => void) | undefined
+let unlistenOpenFiles: (() => void) | undefined
+let watchTimer: number | undefined
 
 function onKeydown(e: KeyboardEvent) {
+  // F3 是 WebView 原生"查找下一个"，交给编辑器处理
+  if (e.key === 'F3') {
+    e.preventDefault()
+    return
+  }
   if (!e.ctrlKey && !e.metaKey) return
   const key = e.key.toLowerCase()
   if (key === 't') {
@@ -46,7 +56,14 @@ function onKeydown(e: KeyboardEvent) {
     e.preventDefault()
     cycleTab(e.shiftKey ? -1 : 1)
   } else if (key === 'f') {
-    if (store.activeId) getEditor()?.openSearch()
+    // 阻止 WebView 原生页内查找，只用编辑器自己的搜索面板
+    e.preventDefault()
+    if (store.activeId) {
+      getEditor()?.openSearch()
+    }
+  } else if (key === 'g' || key === 'p' || key === 'j' || key === 'u') {
+    // 拦掉 WebView 原生的查找下一个/打印/下载栏/查看源码
+    e.preventDefault()
   } else if (key === '=' || key === '+') {
     e.preventDefault()
     settings.fontSize = Math.min(32, settings.fontSize + 1)
@@ -56,6 +73,54 @@ function onKeydown(e: KeyboardEvent) {
   } else if (key === '0') {
     e.preventDefault()
     settings.fontSize = 15
+  }
+}
+
+interface WindowState {
+  x: number
+  y: number
+  width: number
+  height: number
+  maximized: boolean
+}
+
+async function restoreWindowState(win: Window) {
+  if (!settings.rememberWindowState) return
+  try {
+    const raw = await invoke<string | null>('storage_read', { name: 'window-state.json' })
+    if (!raw) return
+    const s: WindowState = JSON.parse(raw)
+    if (Number.isFinite(s.x) && Number.isFinite(s.y) && s.width > 200 && s.height > 150) {
+      await win.setPosition(new PhysicalPosition(s.x, s.y))
+      await win.setSize(new PhysicalSize(s.width, s.height))
+    }
+    if (s.maximized) await win.maximize()
+  } catch {
+    // 状态文件损坏就用默认窗口
+  }
+}
+
+async function saveWindowState(win: Window) {
+  if (!settings.rememberWindowState) return
+  try {
+    const maximized = await win.isMaximized()
+    let state: WindowState
+    if (maximized) {
+      // 最大化时保留上次记录的普通尺寸，只更新最大化标记
+      const raw = await invoke<string | null>('storage_read', { name: 'window-state.json' })
+      const prev = raw ? (JSON.parse(raw) as WindowState) : null
+      state = prev ? { ...prev, maximized: true } : { x: 0, y: 0, width: 0, height: 0, maximized: true }
+    } else {
+      const pos = await win.outerPosition()
+      const size = await win.outerSize()
+      state = { x: pos.x, y: pos.y, width: size.width, height: size.height, maximized: false }
+    }
+    await invoke('storage_write', {
+      name: 'window-state.json',
+      content: JSON.stringify(state),
+    })
+  } catch {
+    // 尽力而为
   }
 }
 
@@ -70,7 +135,12 @@ onMounted(async () => {
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('wheel', onWheel, { passive: false })
 
+  const win = getCurrentWindow()
   await loadSettings()
+  // 窗口初始为隐藏，恢复完尺寸位置再显示，避免闪跳
+  await restoreWindowState(win)
+  await win.show().catch(() => {})
+  await win.setFocus().catch(() => {})
   await restoreSession()
   try {
     const args = await invoke<string[]>('get_cli_args')
@@ -83,11 +153,20 @@ onMounted(async () => {
     if (e.payload.type === 'drop' && e.payload.paths.length) void openPaths(e.payload.paths)
   })
 
-  const win = getCurrentWindow()
+  // 第二个实例被启动时（例如双击关联文件），路径由 Rust 侧转发过来
+  unlistenOpenFiles = await listen<string[]>('open-files', (e) => {
+    if (e.payload?.length) void openPaths(e.payload)
+  })
+
+  // 外部修改检测：窗口获得焦点时检查，另每 5 秒轮询一次
+  window.addEventListener('focus', onWindowFocus)
+  watchTimer = window.setInterval(() => void checkExternalChanges(), 5000)
+
   unlistenClose = await win.onCloseRequested(async (e) => {
-    // 拦截关闭：先把会话与笔记快照落盘，再真正销毁窗口
+    // 拦截关闭：先把会话、笔记快照、窗口状态落盘，再真正销毁窗口
     e.preventDefault()
     try {
+      await saveWindowState(win)
       await persistNow()
     } catch {
       // 尽力而为
@@ -96,11 +175,18 @@ onMounted(async () => {
   })
 })
 
+function onWindowFocus() {
+  void checkExternalChanges()
+}
+
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('wheel', onWheel)
+  window.removeEventListener('focus', onWindowFocus)
+  clearInterval(watchTimer)
   unlistenDrop?.()
   unlistenClose?.()
+  unlistenOpenFiles?.()
 })
 </script>
 

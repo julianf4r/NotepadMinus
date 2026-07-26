@@ -3,7 +3,7 @@ use serde::Serialize;
 use std::fs;
 use std::path::PathBuf;
 
-#[derive(Serialize)]
+#[derive(Serialize, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct FileReadResult {
     text: String,
@@ -152,6 +152,18 @@ pub fn write_file(
     Ok(WriteResult { unmappable })
 }
 
+/// 文件最后修改时间（毫秒时间戳），用于检测外部修改。
+#[tauri::command]
+pub fn file_mtime(path: String) -> Option<i64> {
+    fs::metadata(&path)
+        .ok()?
+        .modified()
+        .ok()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()
+        .map(|d| d.as_millis() as i64)
+}
+
 /// 启动时命令行里携带的文件路径（双击关联文件 / 右键打开方式）。
 #[tauri::command]
 pub fn get_cli_args() -> Vec<String> {
@@ -202,6 +214,21 @@ mod tests {
         let (text, le) = normalize_line_endings("a\nb".to_string());
         assert_eq!(text, "a\nb");
         assert_eq!(le, "LF");
+    }
+
+    #[test]
+    fn read_file_with_stored_encoding_labels() {
+        // 会话恢复时会把上次的编码名（enc.name() 的产物）原样传回来，必须都能解析
+        let tmp = std::env::temp_dir().join("nm_restore_test.txt");
+        fs::write(&tmp, "print('hello 中文')\n").unwrap();
+        let p = tmp.to_string_lossy().into_owned();
+        for label in ["UTF-8", "utf-8", "GBK", "GB18030", "windows-1252"] {
+            let res = read_file(p.clone(), Some(label.to_string()));
+            assert!(res.is_ok(), "label {label} failed: {res:?}");
+        }
+        let res = read_file(p.clone(), Some("UTF-8".into())).unwrap();
+        assert_eq!(res.text, "print('hello 中文')\n");
+        let _ = fs::remove_file(&tmp);
     }
 
     #[test]

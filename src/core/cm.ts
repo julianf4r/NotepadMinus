@@ -70,7 +70,8 @@ const cmTheme = EditorView.theme({
   },
   '.cm-line': { padding: '0 16px 0 8px' },
   '.cm-gutters': {
-    backgroundColor: 'transparent',
+    // 必须不透明：gutter 是 sticky 的，透明背景会让水平滚动的文本从行号下面透出来
+    backgroundColor: 'var(--bg-editor)',
     color: 'var(--fg-faint)',
     borderRight: 'none',
     paddingLeft: '8px',
@@ -132,6 +133,8 @@ export interface EditorConfig {
 export class EditorManager {
   readonly view: EditorView
   private states = new Map<string, EditorState>()
+  /** 每个标签独立的滚动位置（滚动在 DOM 上而非 EditorState 里，必须手动隔离） */
+  private scrollPos = new Map<string, number>()
   private currentId: string | null = null
   private lang = new Compartment()
   private tabSizeComp = new Compartment()
@@ -187,24 +190,36 @@ export class EditorManager {
   /** 新建标签的编辑状态并切换过去 */
   openTab(tabId: string, text: string) {
     this.states.set(tabId, this.createState(text))
+    this.scrollPos.set(tabId, 0)
     this.switchTo(tabId)
   }
 
   switchTo(tabId: string) {
     if (this.currentId === tabId) return
-    if (this.currentId) this.states.set(this.currentId, this.view.state)
+    if (this.currentId) {
+      this.states.set(this.currentId, this.view.state)
+      this.scrollPos.set(this.currentId, this.view.scrollDOM.scrollTop)
+    }
     const state = this.states.get(tabId)
     if (!state) return
     this.currentId = tabId
     this.langToken++
     this.view.setState(state)
+    const top = this.scrollPos.get(tabId) ?? 0
+    this.view.scrollDOM.scrollTop = top
+    // setState 后内容高度是按需估算的，下一帧再校准一次
+    requestAnimationFrame(() => {
+      if (this.currentId === tabId) this.view.scrollDOM.scrollTop = top
+    })
   }
 
   closeTab(tabId: string) {
     this.states.delete(tabId)
+    this.scrollPos.delete(tabId)
     if (this.currentId === tabId) {
       this.currentId = null
       this.view.setState(this.createState(''))
+      this.view.scrollDOM.scrollTop = 0
     }
   }
 

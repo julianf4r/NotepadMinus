@@ -119,6 +119,7 @@ export async function openPath(path: string, encoding?: string): Promise<boolean
       langManual: false,
       viewMode: name.toLowerCase().endsWith('.md') ? 'split' : 'source',
       readOnly: res.size > LARGE_FILE_READONLY,
+      mtime: await invoke<number | null>('file_mtime', { path }).catch(() => null),
     }
     store.tabs.push(tab)
     editor?.openTab(tab.id, res.text)
@@ -188,6 +189,7 @@ export async function saveTab(id: string, saveAs = false): Promise<boolean> {
     }
   }
   tab.dirty = false
+  tab.mtime = await invoke<number | null>('file_mtime', { path }).catch(() => null)
   updateWindowTitle()
   schedulePersist()
   return true
@@ -282,6 +284,7 @@ export async function reopenWithEncoding(id: string, enc: string) {
     tab.encoding = enc
     tab.lineEnding = res.lineEnding as LineEnding
     tab.dirty = false
+    tab.mtime = await invoke<number | null>('file_mtime', { path: tab.path }).catch(() => null)
     void invoke('storage_delete', { name: `snap-${id}.txt` }).catch(() => {})
     schedulePersist()
   } catch (e) {
@@ -322,6 +325,46 @@ export function setViewMode(id: string, mode: TabInfo['viewMode']) {
   if (!tab) return
   tab.viewMode = mode
   schedulePersist()
+}
+
+/* ---------- 外部修改检测 ---------- */
+
+let checking = false
+
+/** 检查所有文件标签是否被外部程序修改：干净标签静默重载，脏标签询问 */
+export async function checkExternalChanges() {
+  if (checking || !editor) return
+  checking = true
+  try {
+    for (const tab of [...store.tabs]) {
+      if (tab.kind !== 'file' || !tab.path) continue
+      const mt = await invoke<number | null>('file_mtime', { path: tab.path }).catch(() => null)
+      if (mt == null || tab.mtime == null || mt <= tab.mtime) continue
+      if (tab.dirty) {
+        tab.mtime = mt // 先记录，避免对话框期间重复询问
+        const ok = await ask(
+          `"${tab.title}" 已被其他程序修改。重新加载将丢弃你未保存的修改，要重新加载吗？`,
+          { title: 'NotepadMinus', kind: 'warning', okLabel: '重新加载', cancelLabel: '保留我的修改' }
+        )
+        if (!ok) continue
+      }
+      try {
+        const res = await invoke<FileReadResult>('read_file', {
+          path: tab.path,
+          encoding: tab.encoding,
+        })
+        editor.replaceText(tab.id, res.text)
+        tab.lineEnding = res.lineEnding as LineEnding
+        tab.dirty = false
+        tab.mtime = mt
+        void invoke('storage_delete', { name: `snap-${tab.id}.txt` }).catch(() => {})
+      } catch {
+        // 文件可能被删除/占用，下次再试
+      }
+    }
+  } finally {
+    checking = false
+  }
 }
 
 /* ---------- 会话持久化（临时笔记与未保存修改的保命机制） ---------- */
@@ -398,6 +441,7 @@ export async function restoreSession() {
     if (raw) {
       const session: SessionData = JSON.parse(raw)
       store.scratchCounter = session.scratchCounter ?? 0
+      const errors: string[] = []
       for (const st of session.tabs ?? []) {
         try {
           if (st.kind === 'scratch') {
@@ -410,7 +454,7 @@ export async function restoreSession() {
               : null
             if (snap != null) {
               addRestoredTab(st, snap, true)
-            } else if (st.path) {
+            } else if (st.path && settings.restoreFileTabs) {
               const res = await invoke<FileReadResult>('read_file', {
                 path: st.path,
                 encoding: st.encoding,
@@ -418,9 +462,17 @@ export async function restoreSession() {
               addRestoredTab(st, res.text, false)
             }
           }
-        } catch {
-          // 文件可能已被移动或删除，跳过该标签
+        } catch (e) {
+          // 文件可能已被移动或删除；记录原因便于排查
+          errors.push(`${st.title} (${st.path ?? 'scratch'}): ${String(e)}`)
         }
+      }
+      if (errors.length > 0) {
+        console.error('部分标签恢复失败:', errors)
+        void invoke('storage_write', {
+          name: 'restore-errors.json',
+          content: JSON.stringify({ time: new Date().toISOString(), errors }, null, 2),
+        }).catch(() => {})
       }
       if (store.tabs.length > 0) {
         const activeOk = session.activeId && store.tabs.some((t) => t.id === session.activeId)
@@ -443,6 +495,13 @@ export async function restoreSession() {
     }
   } catch {
     // 清理失败无伤大雅
+  }
+
+  // 补齐文件标签的 mtime 基准
+  for (const t of store.tabs) {
+    if (t.kind === 'file' && t.path) {
+      t.mtime = await invoke<number | null>('file_mtime', { path: t.path }).catch(() => null)
+    }
   }
 
   if (store.tabs.length === 0) newScratch()

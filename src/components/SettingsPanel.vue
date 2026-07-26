@@ -2,8 +2,26 @@
 import { X } from '@lucide/vue'
 import { settings, resetSettings } from '../stores/settings'
 import { encodings } from '../core/encodings'
+import SelectMenu from './SelectMenu.vue'
+import ToggleSwitch from './ToggleSwitch.vue'
 
 defineEmits<{ (e: 'close'): void }>()
+
+const themeOptions = [
+  { value: 'system', label: '跟随系统' },
+  { value: 'light', label: '亮色' },
+  { value: 'dark', label: '暗色' },
+]
+const tabSizeOptions = [
+  { value: 2, label: '2' },
+  { value: 4, label: '4' },
+  { value: 8, label: '8' },
+]
+const encodingOptions = encodings.map((e) => ({ value: e.id, label: e.label }))
+const lineEndingOptions = [
+  { value: 'CRLF', label: 'CRLF (Windows)' },
+  { value: 'LF', label: 'LF (Unix)' },
+]
 </script>
 
 <template>
@@ -14,14 +32,14 @@ defineEmits<{ (e: 'close'): void }>()
         <button class="close-btn" @click="$emit('close')"><X :size="16" /></button>
       </header>
       <div class="rows">
-        <label class="row">
+        <div class="row">
           <span>主题</span>
-          <select v-model="settings.theme">
-            <option value="system">跟随系统</option>
-            <option value="light">亮色</option>
-            <option value="dark">暗色</option>
-          </select>
-        </label>
+          <SelectMenu
+            :model-value="settings.theme"
+            :options="themeOptions"
+            @update:model-value="settings.theme = $event as typeof settings.theme"
+          />
+        </div>
         <label class="row">
           <span>编辑器字体</span>
           <input v-model="settings.fontFamily" type="text" spellcheck="false" />
@@ -30,31 +48,42 @@ defineEmits<{ (e: 'close'): void }>()
           <span>字号</span>
           <input v-model.number="settings.fontSize" type="number" min="9" max="32" />
         </label>
-        <label class="row">
+        <div class="row">
           <span>Tab 宽度</span>
-          <select v-model.number="settings.tabSize">
-            <option :value="2">2</option>
-            <option :value="4">4</option>
-            <option :value="8">8</option>
-          </select>
-        </label>
-        <label class="row">
+          <SelectMenu
+            :model-value="settings.tabSize"
+            :options="tabSizeOptions"
+            @update:model-value="settings.tabSize = Number($event)"
+          />
+        </div>
+        <div class="row">
           <span>自动换行</span>
-          <input v-model="settings.wordWrap" type="checkbox" />
-        </label>
-        <label class="row">
+          <ToggleSwitch v-model="settings.wordWrap" />
+        </div>
+        <div class="row">
+          <span>启动时恢复上次打开的文件</span>
+          <ToggleSwitch v-model="settings.restoreFileTabs" />
+        </div>
+        <div class="row">
+          <span>记住窗口大小和位置</span>
+          <ToggleSwitch v-model="settings.rememberWindowState" />
+        </div>
+        <div class="row">
           <span>新文件默认编码</span>
-          <select v-model="settings.defaultEncoding">
-            <option v-for="e in encodings" :key="e.id" :value="e.id">{{ e.label }}</option>
-          </select>
-        </label>
-        <label class="row">
+          <SelectMenu
+            :model-value="settings.defaultEncoding"
+            :options="encodingOptions"
+            @update:model-value="settings.defaultEncoding = String($event)"
+          />
+        </div>
+        <div class="row">
           <span>新文件默认换行符</span>
-          <select v-model="settings.defaultLineEnding">
-            <option value="CRLF">CRLF (Windows)</option>
-            <option value="LF">LF (Unix)</option>
-          </select>
-        </label>
+          <SelectMenu
+            :model-value="settings.defaultLineEnding"
+            :options="lineEndingOptions"
+            @update:model-value="settings.defaultLineEnding = $event as typeof settings.defaultLineEnding"
+          />
+        </div>
       </div>
       <footer>
         <button class="reset" @click="resetSettings">恢复默认</button>
@@ -74,13 +103,13 @@ defineEmits<{ (e: 'close'): void }>()
   z-index: 200;
 }
 .panel {
-  width: 420px;
+  width: 430px;
   max-width: calc(100vw - 40px);
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 14px;
   box-shadow: var(--popup-shadow);
-  overflow: hidden;
+  overflow: visible;
 }
 header {
   display: flex;
@@ -129,8 +158,7 @@ input[type='text'] {
   min-width: 0;
 }
 input[type='text'],
-input[type='number'],
-select {
+input[type='number'] {
   background: var(--bg-editor);
   border: 1px solid var(--border);
   border-radius: 7px;
@@ -143,14 +171,8 @@ select {
 input[type='number'] {
   width: 64px;
 }
-input:focus,
-select:focus {
+input:focus {
   border-color: var(--accent);
-}
-input[type='checkbox'] {
-  accent-color: var(--accent);
-  width: 16px;
-  height: 16px;
 }
 footer {
   padding: 8px 18px 16px;
