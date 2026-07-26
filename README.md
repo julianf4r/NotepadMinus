@@ -1,7 +1,22 @@
-# Tauri + Vue + TypeScript
+# NotepadMinus
 
-This template should help get you started developing with Vue 3 and TypeScript in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+一个 Windows 下轻量、现代的单文件文本编辑器。以文件为中心，没有"项目"概念。
 
-## Recommended IDE Setup
+## 特性
 
-- [VS Code](https://code.visualstudio.com/) + [Vue - Official](https://marketplace.visualstudio.com/items?itemName=Vue.volar) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+- **临时笔记**：`Ctrl+T` 新建即写，不问文件名，内容实时自动保存到本地，崩溃/断电/重启都不会丢，关闭时也不弹"是否保存"打扰你
+- **语法高亮**：按文件后缀自动识别语言（上百种，按需加载），也可以在状态栏手动切换
+- **Markdown**：源码 / 分屏 / 预览三种视图，分屏时滚动同步，支持表格、任务列表、代码块
+- **编码友好**：自动识别 GBK / UTF-8 / UTF-16 等编码；支持"使用编码重新打开"和"使用编码保存"（例如把 UTF-8 文件无损转成 GBK，系统记事本做不到）
+- **排版稳定**：行高恒定不跳动，Tab 宽度可配置且与空格严格对齐，推荐搭配 Sarasa Term SC Nerd 字体获得中英文 2:1 对齐
+- **细节**：多标签、拖拽打开、单实例、文件关联、外部修改自动重载、明暗主题跟随系统、记住窗口位置、会话恢复
+
+## 常用快捷键
+
+| 快捷键 | 功能 |
+| --- | --- |
+| `Ctrl+T` / `Ctrl+W` | 新建笔记 / 关闭标签 |
+| `Ctrl+O` / `Ctrl+S` / `Ctrl+Shift+S` | 打开 / 保存 / 另存为 |
+| `Ctrl+Tab` | 切换标签 |
+| `Ctrl+F` / `Ctrl+H` | 查找 / 替换 |
+| `Ctrl+滚轮` 或 `Ctrl+=` / `Ctrl+-` | 缩放字号 |
