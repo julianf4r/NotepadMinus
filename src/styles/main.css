@@ -1,0 +1,192 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --editor-line-height: 1.65;
+  --titlebar-h: 42px;
+  --statusbar-h: 26px;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f2ee;
+  --bg-editor: #faf9f6;
+  --bg-panel: #efede9;
+  --bg-hover: rgba(0, 0, 0, 0.055);
+  --bg-active: rgba(0, 0, 0, 0.09);
+  --fg: #37352f;
+  --fg-muted: #6f6d66;
+  --fg-faint: #a6a49b;
+  --border: rgba(0, 0, 0, 0.09);
+  --accent: #3b82f6;
+  --accent-soft: rgba(59, 130, 246, 0.12);
+  --selection: rgba(59, 130, 246, 0.2);
+  --active-line: rgba(0, 0, 0, 0.04);
+  --danger: #e5484d;
+  --popup-shadow: 0 6px 24px rgba(0, 0, 0, 0.14);
+
+  --syn-keyword: #a626a4;
+  --syn-name: #e45649;
+  --syn-func: #4078f2;
+  --syn-string: #50a14f;
+  --syn-number: #986801;
+  --syn-comment: #9d9b95;
+  --syn-type: #c18401;
+  --syn-op: #526069;
+  --syn-heading: #e45649;
+  --syn-link: #4078f2;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #191a1e;
+  --bg-editor: #1e2024;
+  --bg-panel: #141519;
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --bg-active: rgba(255, 255, 255, 0.11);
+  --fg: #d6d6d1;
+  --fg-muted: #92939b;
+  --fg-faint: #5d5e67;
+  --border: rgba(255, 255, 255, 0.08);
+  --accent: #7aa2f7;
+  --accent-soft: rgba(122, 162, 247, 0.16);
+  --selection: rgba(122, 162, 247, 0.28);
+  --active-line: rgba(255, 255, 255, 0.045);
+  --danger: #f2555a;
+  --popup-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+
+  --syn-keyword: #c678dd;
+  --syn-name: #e06c75;
+  --syn-func: #61afef;
+  --syn-string: #98c379;
+  --syn-number: #d19a66;
+  --syn-comment: #5c6370;
+  --syn-type: #e5c07b;
+  --syn-op: #9da5b4;
+  --syn-heading: #e06c75;
+  --syn-link: #61afef;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', system-ui, sans-serif;
+  font-size: 13px;
+  user-select: none;
+  cursor: default;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--fg-faint);
+  border-radius: 5px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--fg-muted);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* ---------- CodeMirror 注入面板（搜索等）的全局样式 ---------- */
+.cm-editor .cm-panels {
+  background: var(--bg-panel);
+  color: var(--fg);
+  border-bottom: 1px solid var(--border);
+  z-index: 5;
+}
+.cm-editor .cm-panels.cm-panels-top {
+  border-bottom: 1px solid var(--border);
+}
+.cm-editor .cm-panel.cm-search {
+  padding: 6px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+.cm-editor .cm-panel.cm-search input[type='checkbox'] {
+  accent-color: var(--accent);
+  margin-right: 2px;
+}
+.cm-editor .cm-panel.cm-search label {
+  color: var(--fg-muted);
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.cm-editor .cm-textfield {
+  background: var(--bg-editor);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--fg);
+  padding: 3px 8px;
+  font-size: 12px;
+  outline: none;
+}
+.cm-editor .cm-textfield:focus {
+  border-color: var(--accent);
+}
+.cm-editor .cm-button {
+  background: var(--bg-hover);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--fg);
+  padding: 3px 10px;
+  font-size: 12px;
+  background-image: none;
+  cursor: pointer;
+}
+.cm-editor .cm-button:hover {
+  background: var(--bg-active);
+}
+.cm-editor .cm-panel.cm-search [name='close'] {
+  color: var(--fg-muted);
+  font-size: 16px;
+  padding: 0 6px;
+  cursor: pointer;
+  position: absolute;
+  right: 4px;
+  top: 6px;
+}
+.cm-editor .cm-searchMatch {
+  background: var(--accent-soft);
+  outline: 1px solid var(--accent);
+  border-radius: 2px;
+}
+.cm-editor .cm-searchMatch-selected {
+  background: var(--selection);
+}
+.cm-editor .cm-tooltip {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--fg);
+}
