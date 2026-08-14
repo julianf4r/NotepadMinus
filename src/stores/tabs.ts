@@ -16,11 +16,13 @@ import { settings } from './settings'
 import type { EditorManager } from '../core/cm'
 
 const LARGE_FILE_READONLY = 50 * 1024 * 1024
+const SCRATCH_TITLE_MAX_LENGTH = 40
 
 export const store = reactive({
   tabs: [] as TabInfo[],
   activeId: null as string | null,
   scratchCounter: 0,
+  contentRevision: 0,
   ready: false,
 })
 
@@ -38,6 +40,16 @@ export function registerEditor(mgr: EditorManager) {
 
 export function getEditor() {
   return editor
+}
+
+/** 临时笔记使用正文开头作为显示标题，空白笔记仍使用原来的“笔记 n”。 */
+export function getTabDisplayTitle(tab: TabInfo): string {
+  // CodeMirror 的文档状态不属于 Vue 响应式数据，以修订号触发标签重新计算。
+  void store.contentRevision
+  if (tab.kind === 'file' || !editor) return tab.title
+
+  const preview = editor.getText(tab.id).trim().replace(/\s+/g, ' ')
+  return Array.from(preview).slice(0, SCRATCH_TITLE_MAX_LENGTH).join('') || tab.title
 }
 
 export function updateCursor() {
@@ -241,6 +253,7 @@ export async function closeTab(id: string): Promise<boolean> {
 export function markDirty(id: string) {
   const tab = store.tabs.find((t) => t.id === id)
   if (!tab) return
+  store.contentRevision++
   if (!tab.dirty) tab.dirty = true
   schedulePersist()
 }

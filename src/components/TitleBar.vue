@@ -2,7 +2,14 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { Plus, X, Minus, Square, Copy, Sun, Moon, Settings, NotebookPen } from '@lucide/vue'
-import { store, activateTab, closeTab, newScratch, reorderTabs } from '../stores/tabs'
+import {
+  store,
+  activateTab,
+  closeTab,
+  newScratch,
+  reorderTabs,
+  getTabDisplayTitle,
+} from '../stores/tabs'
 import { resolvedTheme, toggleTheme } from '../stores/settings'
 
 defineEmits<{ (e: 'open-settings'): void }>()
@@ -61,12 +68,12 @@ function onMiddleClick(e: MouseEvent, id: string) {
         :key="tab.id"
         class="tab"
         :class="{ active: tab.id === store.activeId }"
-        :title="tab.path ?? tab.title"
+        :title="tab.path ?? getTabDisplayTitle(tab)"
         @pointerdown="onTabPointerDown($event, tab.id)"
         @pointerenter="onTabPointerEnter($event, tab.id)"
         @mousedown="onMiddleClick($event, tab.id)"
       >
-        <span class="tab-title">{{ tab.title }}</span>
+        <span class="tab-title">{{ getTabDisplayTitle(tab) }}</span>
         <span v-if="tab.kind === 'file' && tab.dirty" class="dirty-dot" />
         <button class="tab-close" title="关闭 (Ctrl+W)" @click.stop="closeTab(tab.id)" @pointerdown.stop>
           <X :size="13" />
@@ -134,8 +141,8 @@ function onMiddleClick(e: MouseEvent, id: string) {
   padding: 0 8px 0 14px;
   border-radius: 8px 8px 0 0;
   color: var(--fg-muted);
-  max-width: 190px;
-  min-width: 90px;
+  max-width: 240px;
+  min-width: 120px;
   flex-shrink: 0;
   position: relative;
 }
