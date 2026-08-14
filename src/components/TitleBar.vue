@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { Plus, X, Minus, Square, Copy, Sun, Moon, Settings, NotebookPen } from '@lucide/vue'
 import {
@@ -16,6 +16,7 @@ defineEmits<{ (e: 'open-settings'): void }>()
 
 const win = getCurrentWindow()
 const maximized = ref(false)
+const tabsEl = ref<HTMLElement>()
 let unlisten: (() => void) | undefined
 
 onMounted(async () => {
@@ -55,6 +56,26 @@ function onMiddleClick(e: MouseEvent, id: string) {
     void closeTab(id)
   }
 }
+
+function onTabsWheel(e: WheelEvent) {
+  const el = e.currentTarget as HTMLElement
+  if (el.scrollWidth <= el.clientWidth) return
+
+  const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
+  if (delta === 0) return
+  e.preventDefault()
+  el.scrollLeft += delta
+}
+
+watch(
+  () => store.activeId,
+  async () => {
+    await nextTick()
+    tabsEl.value
+      ?.querySelector<HTMLElement>('.tab.active')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' })
+  }
+)
 </script>
 
 <template>
@@ -62,7 +83,7 @@ function onMiddleClick(e: MouseEvent, id: string) {
     <div class="app-icon" data-tauri-drag-region>
       <NotebookPen :size="15" style="pointer-events: none" />
     </div>
-    <div class="tabs">
+    <div ref="tabsEl" class="tabs" data-tauri-drag-region @wheel="onTabsWheel">
       <div
         v-for="tab in store.tabs"
         :key="tab.id"
@@ -126,9 +147,11 @@ function onMiddleClick(e: MouseEvent, id: string) {
   display: flex;
   align-items: flex-end;
   gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
-  max-width: 60%;
 }
 .tabs::-webkit-scrollbar {
   display: none;
@@ -143,7 +166,7 @@ function onMiddleClick(e: MouseEvent, id: string) {
   color: var(--fg-muted);
   max-width: 240px;
   min-width: 120px;
-  flex-shrink: 0;
+  flex: 1 1 180px;
   position: relative;
 }
 .tab:hover {
@@ -213,8 +236,7 @@ function onMiddleClick(e: MouseEvent, id: string) {
   border-radius: 8px 8px 0 0;
 }
 .drag-space {
-  flex: 1;
-  min-width: 30px;
+  flex: 0 0 24px;
 }
 .actions {
   display: flex;
