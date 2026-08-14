@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { getVersion } from '@tauri-apps/api/app'
 import { X } from '@lucide/vue'
 import { settings, resetSettings } from '../stores/settings'
 import { encodings } from '../core/encodings'
@@ -6,6 +8,14 @@ import SelectMenu from './SelectMenu.vue'
 import ToggleSwitch from './ToggleSwitch.vue'
 
 defineEmits<{ (e: 'close'): void }>()
+
+const versionLabel = ref('读取中…')
+
+onMounted(async () => {
+  versionLabel.value = await getVersion()
+    .then((version) => `v${version}`)
+    .catch(() => '未知')
+})
 
 const themeOptions = [
   { value: 'system', label: '跟随系统' },
@@ -86,6 +96,7 @@ const lineEndingOptions = [
         </div>
       </div>
       <footer>
+        <span class="version">版本 {{ versionLabel }}</span>
         <button class="reset" @click="resetSettings">恢复默认</button>
       </footer>
     </div>
@@ -177,7 +188,12 @@ input:focus {
 footer {
   padding: 8px 18px 16px;
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+}
+.version {
+  font-size: 12px;
+  color: var(--fg-faint);
 }
 .reset {
   font-size: 12.5px;
