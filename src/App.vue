@@ -137,10 +137,8 @@ onMounted(async () => {
 
   const win = getCurrentWindow()
   await loadSettings()
-  // 窗口初始为隐藏，恢复完尺寸位置再显示，避免闪跳
+  // 窗口初始保持隐藏，先完成尺寸、会话和启动文件恢复，避免标签逐个出现。
   await restoreWindowState(win)
-  await win.show().catch(() => {})
-  await win.setFocus().catch(() => {})
   await restoreSession()
   try {
     const args = await invoke<string[]>('get_cli_args')
@@ -148,6 +146,8 @@ onMounted(async () => {
   } catch {
     // 忽略
   }
+  await win.show().catch(() => {})
+  await win.setFocus().catch(() => {})
 
   unlistenDrop = await getCurrentWebview().onDragDropEvent((e) => {
     if (e.payload.type === 'drop' && e.payload.paths.length) void openPaths(e.payload.paths)
