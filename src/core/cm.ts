@@ -126,6 +126,7 @@ export interface EditorEvents {
 
 export interface EditorConfig {
   tabSize: number
+  insertSpaces: boolean
   wrap: boolean
   readOnly: boolean
 }
@@ -162,7 +163,6 @@ export class EditorManager {
       highlightSelectionMatches(),
       search({ top: true }),
       zhPhrases,
-      indentUnit.of('\t'),
       keymap.of([
         ...closeBracketsKeymap,
         ...searchKeymap,
@@ -173,7 +173,7 @@ export class EditorManager {
       cmTheme,
       syntaxHighlighting(highlightStyle, { fallback: true }),
       this.lang.of([]),
-      this.tabSizeComp.of(EditorState.tabSize.of(4)),
+      this.tabSizeComp.of([EditorState.tabSize.of(4), indentUnit.of('    ')]),
       this.wrapComp.of(EditorView.lineWrapping),
       this.readOnlyComp.of([]),
       EditorView.updateListener.of((u) => {
@@ -256,7 +256,10 @@ export class EditorManager {
   applyConfig(cfg: EditorConfig) {
     this.view.dispatch({
       effects: [
-        this.tabSizeComp.reconfigure(EditorState.tabSize.of(cfg.tabSize)),
+        this.tabSizeComp.reconfigure([
+          EditorState.tabSize.of(cfg.tabSize),
+          indentUnit.of(cfg.insertSpaces ? ' '.repeat(cfg.tabSize) : '\t'),
+        ]),
         this.wrapComp.reconfigure(cfg.wrap ? EditorView.lineWrapping : []),
         this.readOnlyComp.reconfigure(cfg.readOnly ? EditorState.readOnly.of(true) : []),
       ],

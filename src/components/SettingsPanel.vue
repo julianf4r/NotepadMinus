@@ -67,6 +67,10 @@ const lineEndingOptions = [
           />
         </div>
         <div class="row">
+          <span>自动将 Tab 转为空格</span>
+          <ToggleSwitch v-model="settings.insertSpaces" />
+        </div>
+        <div class="row">
           <span>自动换行</span>
           <ToggleSwitch v-model="settings.wordWrap" />
         </div>

@@ -71,6 +71,7 @@ function basename(path: string): string {
 function applyTabConfig(tab: TabInfo) {
   editor?.applyConfig({
     tabSize: settings.tabSize,
+    insertSpaces: settings.insertSpaces,
     wrap: settings.wordWrap,
     readOnly: tab.readOnly,
   })

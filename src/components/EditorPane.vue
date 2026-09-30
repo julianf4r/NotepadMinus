@@ -64,7 +64,12 @@ onMounted(() => {
     onSelectionChanged: () => updateCursor(),
   })
   registerEditor(mgr)
-  mgr.applyConfig({ tabSize: settings.tabSize, wrap: settings.wordWrap, readOnly: false })
+  mgr.applyConfig({
+    tabSize: settings.tabSize,
+    insertSpaces: settings.insertSpaces,
+    wrap: settings.wordWrap,
+    readOnly: false,
+  })
   mgr.view.scrollDOM.addEventListener('scroll', onEditorScroll)
 })
 
@@ -78,11 +83,12 @@ watch(
 )
 
 watch(
-  () => [settings.tabSize, settings.wordWrap] as const,
+  () => [settings.tabSize, settings.insertSpaces, settings.wordWrap] as const,
   () => {
     if (activeTab.value)
       mgr?.applyConfig({
         tabSize: settings.tabSize,
+        insertSpaces: settings.insertSpaces,
         wrap: settings.wordWrap,
         readOnly: activeTab.value.readOnly,
       })

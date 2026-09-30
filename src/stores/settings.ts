@@ -7,6 +7,7 @@ export interface Settings {
   fontFamily: string
   fontSize: number
   tabSize: number
+  insertSpaces: boolean
   wordWrap: boolean
   defaultEncoding: string
   defaultLineEnding: LineEnding
@@ -21,6 +22,7 @@ const DEFAULTS: Settings = {
   fontFamily: `'Sarasa Term SC Nerd', 'Cascadia Code', Consolas, 'Microsoft YaHei UI', monospace`,
   fontSize: 15,
   tabSize: 4,
+  insertSpaces: true,
   wordWrap: true,
   defaultEncoding: 'utf-8',
   defaultLineEnding: 'CRLF',
